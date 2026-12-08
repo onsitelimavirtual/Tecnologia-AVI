@@ -169,6 +169,17 @@ async function executeMission(req, env, origin, allowed) {
   const auth = req.headers.get("Authorization") || "";
   if (!auth.startsWith("Bearer ")) return reply({ error: "Faça login para executar missões." }, 401, origin, allowed);
 
+  const length = Number(req.headers.get("Content-Length") || 0);
+  if (length > MAX_BODY) return reply({ error: "Solicitação excede o limite permitido." }, 413, origin, allowed);
+  const raw = await req.text();
+  if (raw.length > MAX_BODY) return reply({ error: "Solicitação excede o limite permitido." }, 413, origin, allowed);
+
+  let body;
+  try { body = JSON.parse(raw); } catch { return reply({ error: "JSON inválido." }, 400, origin, allowed); }
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return reply({ error: "Corpo da solicitação inválido." }, 400, origin, allowed);
+  }
+
   const required = ["SUPABASE_SERVICE_ROLE_KEY", "SUPABASE_URL", "SUPABASE_ANON_KEY"];
   const missing = required.filter(key => !env[key]);
   const requestedProvider = typeof body.provider === "string" ? body.provider.toLowerCase() : "";
@@ -178,14 +189,6 @@ async function executeMission(req, env, origin, allowed) {
   if (provider === "gemini" && !env.GEMINI_API_KEY) missing.push("GEMINI_API_KEY");
   if (provider === "openai" && !env.OPENAI_API_KEY) missing.push("OPENAI_API_KEY");
   if (missing.length) return reply({ error: "Configuração do backend incompleta.", missing }, 503, origin, allowed);
-
-  const length = Number(req.headers.get("Content-Length") || 0);
-  if (length > MAX_BODY) return reply({ error: "Solicitação excede o limite permitido." }, 413, origin, allowed);
-  const raw = await req.text();
-  if (raw.length > MAX_BODY) return reply({ error: "Solicitação excede o limite permitido." }, 413, origin, allowed);
-
-  let body;
-  try { body = JSON.parse(raw); } catch { return reply({ error: "JSON inválido." }, 400, origin, allowed); }
   const task = typeof body.task === "string" ? body.task.trim() : "";
   const orgId = typeof body.orgId === "string" ? body.orgId.trim() : "";
   if (task.length < 8 || task.length > MAX_TASK) return reply({ error: "A missão deve ter entre 8 e 12.000 caracteres." }, 400, origin, allowed);
