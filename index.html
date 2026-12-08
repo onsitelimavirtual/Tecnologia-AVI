@@ -3695,7 +3695,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
   <div id="ediV12Body">
    <section class="v12card"><h3>Nova missão</h3>
     <label for="ediV12Task">O que você precisa que o EDI faça?</label><textarea id="ediV12Task" placeholder="Ex.: Pesquise fontes confiáveis sobre a chegada dos portugueses ao Brasil e produza uma HQ educativa ilustrada, com roteiro, personagens consistentes, HTML responsivo e PDF final."></textarea>
-    <div class="v12row"><div style="flex:1;min-width:150px"><label for="ediV12Mode">Modo de trabalho</label><select id="ediV12Mode"><option value="full">Missão completa — planejar e produzir</option><option value="research">Pesquisa e análise</option><option value="document">Produção de documento</option><option value="comic">HQ / narrativa ilustrada</option><option value="software">Software / desenvolvimento</option><option value="review">Auditoria e QA</option></select></div><div style="flex:1;min-width:150px"><label for="ediV12Provider">Provedor de IA</label><select id="ediV12Provider"><option value="openai">OpenAI — Responses API</option></select></div></div>
+    <div class="v12row"><div style="flex:1;min-width:150px"><label for="ediV12Mode">Modo de trabalho</label><select id="ediV12Mode"><option value="full">Missão completa — planejar e produzir</option><option value="research">Pesquisa e análise</option><option value="document">Produção de documento</option><option value="comic">HQ / narrativa ilustrada</option><option value="software">Software / desenvolvimento</option><option value="review">Auditoria e QA</option></select></div><div style="flex:1;min-width:150px"><label for="ediV12Provider">Provedor de IA</label><select id="ediV12Provider"><option value="gemini" selected>Google Gemini — cota gratuita conforme limites</option><option value="openai">OpenAI — Responses API (pago por uso)</option></select></div></div>
     <label><input id="ediV12Research" type="checkbox" checked style="width:auto;margin-right:6px"> Permitir pesquisa na web quando necessária</label>
     <label><input id="ediV12Approval" type="checkbox" checked style="width:auto;margin-right:6px"> Exigir confirmação antes de ações externas ou irreversíveis</label>
     <div class="v12row" style="margin-top:14px"><button id="ediV12Plan" type="button">Gerar plano local</button><button id="ediV12Run" type="button">Executar com IA</button></div>
@@ -3719,6 +3719,14 @@ const title=`PLANO DE MISSÃO EDI V12.1\n\nMISSÃO\n${task}\n\nMODO: ${mode}\n\n
 last=title;$('ediV12Result').textContent=title;$('ediV12Steps').innerHTML=steps.map(x=>'<li>'+x.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))+'</li>').join('');$('ediV12Status').textContent='Plano local gerado. Nenhuma pesquisa ou execução externa foi realizada.';
 }
 $('ediV12Plan').addEventListener('click',plan);
+function syncProviderOptions(){
+ const gemini=$('ediV12Provider').value==='gemini';
+ const research=$('ediV12Research');
+ if(gemini){research.checked=false;research.disabled=true;research.title='Pesquisa web não está habilitada neste perfil Gemini.';}
+ else{research.disabled=false;research.title='';}
+}
+$('ediV12Provider').addEventListener('change',syncProviderOptions);
+syncProviderOptions();
 $('ediV12Run').addEventListener('click',async()=>{const task=$('ediV12Task').value.trim();if(!task){$('ediV12Status').textContent='Descreva a missão antes de executar.';return}
 const endpoint=(window.EDI_V12_CONFIG&&window.EDI_V12_CONFIG.endpoint)||'/api/agent/execute';const token=window.aviCloud&&typeof window.aviCloud.session==='function'?await window.aviCloud.session().catch(()=>null):null;
 const accessToken=token&&token.access_token?token.access_token:(token&&token.data&&token.data.session&&token.data.session.access_token?token.data.session.access_token:null);
