@@ -270,7 +270,9 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const origin = request.headers.get("Origin") || "";
-    const allowed = allowedOrigins(env);
+    // Requisições same-origin ao próprio Worker são permitidas automaticamente.
+    // Origens externas continuam dependendo da lista explícita ALLOWED_ORIGINS.
+    const allowed = [...new Set([...allowedOrigins(env), url.origin])];
     const isApi = url.pathname === PATH;
 
     if (isApi && origin && !allowed.includes(origin)) {
