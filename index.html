@@ -1494,8 +1494,22 @@ window.AVI_SUPABASE_CONFIG = {
   try {
     const { createClient } = await import("https://esm.sh/@supabase/supabase-js@2.95.0");
     const client = createClient(cfg.url, cfg.publishableKey, {
-      auth: { persistSession:true, autoRefreshToken:true, detectSessionInUrl:true }
+      auth: { persistSession:true, autoRefreshToken:true, detectSessionInUrl:false, flowType:"pkce" }
     });
+    // Conclui explicitamente o retorno OAuth PKCE no domínio do AVI.
+    // Isso evita depender da detecção automática durante a inicialização assíncrona.
+    const oauthCode = new URL(window.location.href).searchParams.get("code");
+    if (oauthCode) {
+      const { error: oauthError } = await client.auth.exchangeCodeForSession(oauthCode);
+      if (oauthError) {
+        console.error("[AVI auth] Falha ao trocar código OAuth:", oauthError.message);
+        throw new Error("O Google retornou, mas o Supabase não conseguiu concluir a sessão: " + oauthError.message);
+      }
+      const cleanUrl = new URL(window.location.href);
+      cleanUrl.searchParams.delete("code");
+      cleanUrl.searchParams.delete("state");
+      window.history.replaceState({}, document.title, cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
+    }
     const invoke = async (name, body) => {
       const {data,error}=await client.functions.invoke(name,{body});
       if(error) throw error;
