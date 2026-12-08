@@ -1516,7 +1516,8 @@ window.AVI_SUPABASE_CONFIG = {
         if(error) throw error; return data;
       },
       async signInWithGoogle() {
-        const redirectTo = window.location.origin + window.location.pathname;
+        // Destino OAuth fixo para impedir fallback ao Site URL compartilhado do Painel.
+        const redirectTo = "https://tecnologia-avi.onsite-limavirtual.workers.dev/";
         const {data,error}=await client.auth.signInWithOAuth({
           provider:"google",
           options:{
