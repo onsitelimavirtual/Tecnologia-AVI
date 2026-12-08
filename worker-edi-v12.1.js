@@ -1,7 +1,7 @@
 // AVI + EDI V12.1 — API de orquestração supervisionada
-// Executado como Worker real; o frontend estático é servido por env.ASSETS.
-// Secrets obrigatórios: OPENAI_API_KEY, SUPABASE_SERVICE_ROLE_KEY
-// Vars: SUPABASE_URL, SUPABASE_ANON_KEY, ALLOWED_ORIGINS, OPENAI_MODEL
+// Provedor selecionável: Gemini (padrão) ou OpenAI.
+// Secrets: GEMINI_API_KEY, SUPABASE_SERVICE_ROLE_KEY; OPENAI_API_KEY opcional.
+// Vars: AI_PROVIDER, AI_MODEL, SUPABASE_URL, SUPABASE_ANON_KEY, ALLOWED_ORIGINS
 
 const PATH = "/api/agent/execute";
 const MAX_BODY = 20_000;
@@ -33,23 +33,65 @@ function reply(data, status, origin, allowed) {
     }
   });
 }
-function extractText(data) {
-  const blocks = (data.output || [])
+function extractOpenAIText(data) {
+  return (data.output || [])
     .filter(item => item.type === "message")
     .flatMap(item => item.content || [])
-    .filter(part => part.type === "output_text");
-  return blocks.map(part => part.text || "").join("\n\n").trim();
+    .filter(part => part.type === "output_text")
+    .map(part => part.text || "").join("\n\n").trim();
 }
-function extractSources(data) {
-  const blocks = (data.output || [])
+function extractOpenAISources(data) {
+  return (data.output || [])
     .filter(item => item.type === "message")
     .flatMap(item => item.content || [])
-    .filter(part => part.type === "output_text");
-  return blocks.flatMap(part => (part.annotations || [])
-    .filter(a => a.type === "url_citation" && a.url)
-    .map(a => ({ title: a.title || a.url, url: a.url })));
+    .filter(part => part.type === "output_text")
+    .flatMap(part => (part.annotations || [])
+      .filter(a => a.type === "url_citation" && a.url)
+      .map(a => ({ title: a.title || a.url, url: a.url })));
 }
-async function ask(env, input, useSearch = false) {
+function normalizeGeminiInput(input) {
+  const system = input.filter(item => item.role === "system").map(item => item.content).join("\n\n");
+  const contents = input.filter(item => item.role !== "system").map(item => ({
+    role: item.role === "assistant" || item.role === "model" ? "model" : "user",
+    parts: [{ text: String(item.content || "") }]
+  }));
+  return { system, contents };
+}
+async function askGemini(env, input) {
+  const model = env.AI_MODEL || "gemini-3.1-flash-lite";
+  const { system, contents } = normalizeGeminiInput(input);
+  const url = "https://generativelanguage.googleapis.com/v1beta/models/" +
+    encodeURIComponent(model) + ":generateContent";
+  const response = await fetch(url, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-goog-api-key": env.GEMINI_API_KEY
+    },
+    body: JSON.stringify({
+      ...(system ? { systemInstruction: { parts: [{ text: system }] } } : {}),
+      contents,
+      generationConfig: { temperature: 0.35, maxOutputTokens: 1800 }
+    }),
+    signal: AbortSignal.timeout(55_000)
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    console.error("Gemini API error", response.status, data.error?.status || "unknown");
+    throw new Error(response.status === 400 ? "Solicitação recusada pelo Gemini; verifique o modelo e o conteúdo." :
+      response.status === 401 || response.status === 403 ? "Chave ou permissão da API Gemini inválida." :
+      response.status === 429 ? "Cota gratuita ou limite de requisições Gemini atingido. Aguarde ou selecione outro provedor." :
+      "Falha na API Gemini (HTTP " + response.status + ")");
+  }
+  const candidate = data.candidates?.[0];
+  const text = (candidate?.content?.parts || []).map(part => part.text || "").join("\n").trim();
+  if (!text) {
+    const reason = candidate?.finishReason || data.promptFeedback?.blockReason;
+    throw new Error(reason ? "Gemini não retornou texto (" + reason + ")." : "A API Gemini retornou uma resposta sem texto.");
+  }
+  return { text, id: data.responseId || null, model, sources: [] };
+}
+async function askOpenAI(env, input, useSearch = false) {
   const payload = {
     model: env.OPENAI_MODEL || "gpt-6.2-sol",
     input,
@@ -76,12 +118,23 @@ async function ask(env, input, useSearch = false) {
       response.status === 429 ? "Limite ou saldo da API OpenAI atingido" :
       "Falha na API OpenAI (HTTP " + response.status + ")");
   }
-  if (data.status && data.status !== "completed") {
-    throw new Error("A resposta da IA não foi concluída: " + data.status);
+  if (data.status && data.status !== "completed") throw new Error("A resposta da IA não foi concluída: " + data.status);
+  const text = extractOpenAIText(data);
+  if (!text) throw new Error("A API OpenAI retornou uma resposta sem texto");
+  return { text, id: data.id, model: data.model, sources: extractOpenAISources(data) };
+}
+async function ask(env, input, useSearch = false) {
+  const provider = String(env.AI_PROVIDER || "gemini").toLowerCase();
+  if (provider === "gemini") {
+    if (!env.GEMINI_API_KEY) throw new Error("Configure o Secret GEMINI_API_KEY no Worker.");
+    if (useSearch) throw new Error("Pesquisa na web não está habilitada neste perfil Gemini gratuito. Desative a pesquisa ou altere AI_PROVIDER para openai.");
+    return askGemini(env, input);
   }
-  const text = extractText(data);
-  if (!text) throw new Error("A API de IA retornou uma resposta sem texto");
-  return { text, id: data.id, model: data.model, sources: extractSources(data) };
+  if (provider === "openai") {
+    if (!env.OPENAI_API_KEY) throw new Error("Configure o Secret OPENAI_API_KEY para usar OpenAI.");
+    return askOpenAI(env, input, useSearch);
+  }
+  throw new Error("AI_PROVIDER inválido. Use gemini ou openai.");
 }
 async function getUser(env, token) {
   const response = await fetch(env.SUPABASE_URL.replace(/\/$/, "") + "/auth/v1/user", {
@@ -116,8 +169,11 @@ async function executeMission(req, env, origin, allowed) {
   const auth = req.headers.get("Authorization") || "";
   if (!auth.startsWith("Bearer ")) return reply({ error: "Faça login para executar missões." }, 401, origin, allowed);
 
-  const required = ["OPENAI_API_KEY", "SUPABASE_SERVICE_ROLE_KEY", "SUPABASE_URL", "SUPABASE_ANON_KEY"];
+  const required = ["SUPABASE_SERVICE_ROLE_KEY", "SUPABASE_URL", "SUPABASE_ANON_KEY"];
   const missing = required.filter(key => !env[key]);
+  const provider = String(env.AI_PROVIDER || "gemini").toLowerCase();
+  if (provider === "gemini" && !env.GEMINI_API_KEY) missing.push("GEMINI_API_KEY");
+  if (provider === "openai" && !env.OPENAI_API_KEY) missing.push("OPENAI_API_KEY");
   if (missing.length) return reply({ error: "Configuração do backend incompleta.", missing }, 503, origin, allowed);
 
   const length = Number(req.headers.get("Content-Length") || 0);
@@ -150,7 +206,7 @@ async function executeMission(req, env, origin, allowed) {
   timeline.push({ stage: "planning", status: "completed", response_id: plan.id });
 
   const work = await ask(env, [
-    { role: "system", content: base + " Você é o EXECUTOR. Siga o plano e produza o entregável mais completo possível. Se houver pesquisa, use a ferramenta de busca e cite somente fontes consultadas. Se não puder materializar arquivos ou imagens, entregue conteúdo-fonte e declare a limitação." },
+    { role: "system", content: base + " Você é o EXECUTOR. Siga o plano e produza o entregável mais completo possível. Se houver pesquisa, use somente ferramentas realmente disponíveis e cite fontes consultadas. Se não puder materializar arquivos ou imagens, entregue conteúdo-fonte e declare a limitação." },
     { role: "user", content: "MISSÃO:\n" + task + "\n\nPLANO:\n" + plan.text + "\n\nAções externas irreversíveis não estão autorizadas por esta API." }
   ], useSearch);
   timeline.push({ stage: "execution", status: "completed", response_id: work.id });
@@ -186,6 +242,7 @@ async function executeMission(req, env, origin, allowed) {
     .filter((source, index, all) => all.findIndex(item => item.url === source.url) === index);
   return reply({
     status: "orchestration_completed_review_required",
+    provider,
     output_text: finalText,
     plan: plan.text,
     audit: finalAudit,
@@ -197,7 +254,8 @@ async function executeMission(req, env, origin, allowed) {
     limitations: [
       "Orquestração textual supervisionada; não executa código arbitrário nem ações externas irreversíveis.",
       "Esta versão não materializa automaticamente imagens, PDFs ou outros arquivos binários.",
-      "A revisão da IA não substitui validação humana especializada."
+      "A revisão da IA não substitui validação humana especializada.",
+      provider === "gemini" ? "O perfil Gemini gratuito está sujeito às cotas e limites do Google; não há fallback automático para evitar cobranças inesperadas." : "O uso da OpenAI API pode gerar cobrança conforme o consumo."
     ]
   }, 200, origin, allowed);
 }
