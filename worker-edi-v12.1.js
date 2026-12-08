@@ -171,7 +171,10 @@ async function executeMission(req, env, origin, allowed) {
 
   const required = ["SUPABASE_SERVICE_ROLE_KEY", "SUPABASE_URL", "SUPABASE_ANON_KEY"];
   const missing = required.filter(key => !env[key]);
-  const provider = String(env.AI_PROVIDER || "gemini").toLowerCase();
+  const requestedProvider = typeof body.provider === "string" ? body.provider.toLowerCase() : "";
+  const provider = requestedProvider || String(env.AI_PROVIDER || "gemini").toLowerCase();
+  if (!["gemini", "openai"].includes(provider)) return reply({ error: "Provedor inválido. Use gemini ou openai." }, 400, origin, allowed);
+  const aiEnv = { ...env, AI_PROVIDER: provider };
   if (provider === "gemini" && !env.GEMINI_API_KEY) missing.push("GEMINI_API_KEY");
   if (provider === "openai" && !env.OPENAI_API_KEY) missing.push("OPENAI_API_KEY");
   if (missing.length) return reply({ error: "Configuração do backend incompleta.", missing }, 503, origin, allowed);
@@ -199,19 +202,19 @@ async function executeMission(req, env, origin, allowed) {
   const useSearch = body.webSearch === true;
   const base = "Você é o agente central AVI + EDI V12.1. Responda em português brasileiro. Não invente fontes, dados, testes, arquivos, imagens, integrações ou ações. Diferencie fatos, inferências, entregáveis e pendências. Não revele raciocínio privado; apresente decisões e justificativas resumidas. Não execute ações externas irreversíveis.";
   const timeline = [];
-  const plan = await ask(env, [
+  const plan = await ask(aiEnv, [
     { role: "system", content: base + " Você é o PLANEJADOR. Estruture objetivo, entregáveis, requisitos, etapas, riscos e critérios de aceite. Identifique dependências e aprovações humanas." },
     { role: "user", content: "Modo: " + mode + "\nMissão: " + task }
   ]);
   timeline.push({ stage: "planning", status: "completed", response_id: plan.id });
 
-  const work = await ask(env, [
+  const work = await ask(aiEnv, [
     { role: "system", content: base + " Você é o EXECUTOR. Siga o plano e produza o entregável mais completo possível. Se houver pesquisa, use somente ferramentas realmente disponíveis e cite fontes consultadas. Se não puder materializar arquivos ou imagens, entregue conteúdo-fonte e declare a limitação." },
     { role: "user", content: "MISSÃO:\n" + task + "\n\nPLANO:\n" + plan.text + "\n\nAções externas irreversíveis não estão autorizadas por esta API." }
   ], useSearch);
   timeline.push({ stage: "execution", status: "completed", response_id: work.id });
 
-  const review = await ask(env, [
+  const review = await ask(aiEnv, [
     { role: "system", content: base + " Você é o AUDITOR independente. Compare pedido, plano e resultado. Procure erros, omissões, afirmações sem evidência e critérios não atendidos. Sua primeira linha deve ser exatamente 'DECISÃO: PRECISA_CORREÇÃO' ou 'DECISÃO: APROVÁVEL'. Depois explique os motivos. Na dúvida, marque PRECISA_CORREÇÃO." },
     { role: "user", content: "PEDIDO:\n" + task + "\n\nPLANO:\n" + plan.text + "\n\nRESULTADO:\n" + work.text + "\n\nFONTES:\n" + JSON.stringify(work.sources) }
   ]);
@@ -223,14 +226,14 @@ async function executeMission(req, env, origin, allowed) {
   const needsCorrection = /^DECISÃO\s*:\s*PRECISA_CORREÇÃO/im.test(review.text) ||
     /PRECISA_CORREÇÃO|PRECISA DE CORREÇÃO|REPROVADO/i.test(review.text);
   if (needsCorrection) {
-    const correction = await ask(env, [
+    const correction = await ask(aiEnv, [
       { role: "system", content: base + " Você é o REVISOR-EXECUTOR. Corrija o resultado conforme o parecer, sem inventar evidências. Declare pendências não resolvidas." },
       { role: "user", content: "MISSÃO:\n" + task + "\n\nRESULTADO ORIGINAL:\n" + work.text + "\n\nPARECER:\n" + review.text }
     ]);
     finalText = correction.text;
     iterations = 2;
     timeline.push({ stage: "correction", status: "completed", response_id: correction.id });
-    const finalCheck = await ask(env, [
+    const finalCheck = await ask(aiEnv, [
       { role: "system", content: base + " Faça verificação final. Primeira linha exatamente 'DECISÃO: APROVÁVEL' ou 'DECISÃO: PENDENTE'. Enumere limitações e critérios não comprovados." },
       { role: "user", content: "MISSÃO:\n" + task + "\n\nRESULTADO CORRIGIDO:\n" + finalText }
     ]);
