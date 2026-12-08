@@ -1,0 +1,7 @@
+# Código do backend e configuração não devem ser servidos como ativos públicos
+worker-edi-v12.1.js
+wrangler.jsonc
+.assetsignore
+.gitignore
+.dev.vars*
+.env*
