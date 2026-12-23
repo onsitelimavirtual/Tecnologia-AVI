@@ -3,7 +3,9 @@
 ## Arquitetura
 - O Worker `worker-edi-v12.1.js` atende `POST /api/agent/execute`.
 - Os demais caminhos são servidos pelo binding `ASSETS` a partir da raiz do repositório.
-- O frontend chama a rota relativa `/api/agent/execute`, portanto o site e a API usam a mesma origem.
+- No `workers.dev`, o frontend chama a rota relativa `/api/agent/execute` (mesma origem). No domínio oficial `avi-edi.limavirtual.com.br` (GitHub Pages), o frontend chama `https://tecnologia-avi.onsite-limavirtual.workers.dev/api/agent/execute`; por isso a origem oficial precisa estar em `ALLOWED_ORIGINS`.
+
+- Nas Redirect URLs do Supabase Auth devem constar `https://avi-edi.limavirtual.com.br/**` e `https://tecnologia-avi.onsite-limavirtual.workers.dev/**`, para o retorno OAuth não cair no Site URL compartilhado.
 - O provedor é selecionado por variável de ambiente, sem expor chaves ao navegador.
 
 ## Configuração recomendada: Gemini com cota gratuita
@@ -17,7 +19,7 @@
 - `AI_MODEL=gemini-3.1-flash-lite`
 - `SUPABASE_URL=https://piagfpnjiwpngbikkkfp.supabase.co`
 - `SUPABASE_ANON_KEY` = chave publishable/anon ativa do projeto
-- `ALLOWED_ORIGINS=https://tecnologia-avi.onsite-limavirtual.workers.dev`
+- `ALLOWED_ORIGINS=https://avi-edi.limavirtual.com.br,https://tecnologia-avi.onsite-limavirtual.workers.dev`
 
 O perfil Gemini é o padrão. A disponibilidade de modelos, cotas e limites gratuitos depende da conta, região e regras atuais do Google. A documentação oficial informa que há níveis gratuitos para modelos selecionados; conteúdo enviado no nível gratuito pode ser usado para melhoria dos produtos do Google. Confira os limites antes de uso comercial: https://ai.google.dev/gemini-api/docs/pricing
 

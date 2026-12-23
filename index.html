@@ -100,7 +100,7 @@ body.v65-high-contrast{filter:contrast(1.12)}
   #v91-launch,#v90-write-launch{font-size:13px!important;padding:12px 14px!important}
 }
 </style>
-<script id="avi-edi-release-registry">window.AVI_EDI_RELEASE=Object.freeze({product:"AVI + EDI",version:"V12.1",engineVersion:"V12.1",release:"12.1"});</script><style id="avi-edi-quick-tools-css">
+<script id="avi-edi-release-registry">window.AVI_EDI_RELEASE=Object.freeze({product:"AVI + EDI",version:"V12.1",engineVersion:"V12.1",release:"12.1"});</script><script id="avi-edi-publicacao-config">window.EDI_V12_CONFIG=Object.freeze({endpoint:window.location.hostname.endsWith(".workers.dev")?"/api/agent/execute":"https://tecnologia-avi.onsite-limavirtual.workers.dev/api/agent/execute"});</script><style id="avi-edi-quick-tools-css">
 #avi-edi-quick-tools{position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px clamp(14px,3vw,28px);background:var(--surface,#f3f6fb);border-bottom:1px solid rgba(100,130,165,.25)}
 #avi-edi-quick-tools .quick-tools-label{font:700 12px/1.4 system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--muted,#607087)}
 #avi-edi-quick-tools .quick-tools-actions{display:flex;gap:10px;flex-wrap:wrap}
@@ -1530,8 +1530,8 @@ window.AVI_SUPABASE_CONFIG = {
         if(error) throw error; return data;
       },
       async signInWithGoogle() {
-        // Destino OAuth fixo para impedir fallback ao Site URL compartilhado do Painel.
-        const redirectTo = "https://tecnologia-avi.onsite-limavirtual.workers.dev/";
+        // Retorna à origem atual (avi-edi.limavirtual.com.br ou workers.dev); ambas devem estar nas Redirect URLs do Supabase.
+        const redirectTo = window.location.origin + window.location.pathname;
         const {data,error}=await client.auth.signInWithOAuth({
           provider:"google",
           options:{

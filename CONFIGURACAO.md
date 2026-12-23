@@ -16,11 +16,11 @@
 
 ## Implantação
 1. Publique o Worker com a rota `/api/agent/execute`.
-2. Configure secrets: `OPENAI_API_KEY`, `SUPABASE_SERVICE_ROLE_KEY`.
-3. Configure vars: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `ALLOWED_ORIGIN`, `OPENAI_MODEL`.
-4. Configure `window.EDI_V12_CONFIG.endpoint` no HTML com a URL real do Worker.
-5. Verifique o adaptador de sessão Supabase e a chave da organização ativa no ambiente publicado.
-6. Restrinja `ALLOWED_ORIGIN` ao domínio real. Nunca inclua secrets no HTML.
+2. Configure secrets: `GEMINI_API_KEY` (padrão) e `SUPABASE_SERVICE_ROLE_KEY`; `OPENAI_API_KEY` somente se usar OpenAI.
+3. Configure vars: `AI_PROVIDER`, `AI_MODEL`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `ALLOWED_ORIGINS`.
+4. O HTML já define `window.EDI_V12_CONFIG.endpoint`: rota relativa no `workers.dev` e URL absoluta do Worker no domínio oficial `avi-edi.limavirtual.com.br` (GitHub Pages).
+5. Verifique o adaptador de sessão Supabase e a chave da organização ativa no ambiente publicado. Adicione `https://avi-edi.limavirtual.com.br/**` às Redirect URLs do Supabase Auth e a origem oficial ao `ALLOWED_ORIGINS` do Worker.
+6. Restrinja `ALLOWED_ORIGINS` aos domínios reais. Nunca inclua secrets no HTML.
 
 ## Unificação realizada
 - Registro central de release e metadados da interface apontam para V12.1.

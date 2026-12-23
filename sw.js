@@ -1,13 +1,8 @@
 'use strict';
-const CACHE='avi-edi-shell-v11.1';
+const CACHE='avi-edi-shell-v12.1';
 const CORE=[
  './','./index.html','./manifest.webmanifest','./sw.js',
- './avi-icon.svg','./avi-icon-512.png','./assets/avi-identidade-original.png',
- './docs/POLITICA_DE_PRIVACIDADE.md','./docs/TERMOS_DE_USO.md',
- './docs/AVI_5.1_GOVERNANCA_IA_LOCAL.md','./docs/AVI_5.1_PROGRAMA_PRIVACIDADE.md',
- './docs/MINUTA_ADITIVO_TRATAMENTO_DADOS_LGPD.md',
- './docs/MINUTA_LICENCIAMENTO_SOFTWARE_AVI_5.1.md',
- './docs/MATRIZ_NORMATIVA_E_LACUNAS_AVI_5.1.md'
+ './avi-icon.svg','./avi-icon-512.png'
 ];
 self.addEventListener('install',event=>event.waitUntil(
  caches.open(CACHE).then(async cache=>{
