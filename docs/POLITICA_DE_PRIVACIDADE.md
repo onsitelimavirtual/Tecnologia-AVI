@@ -15,6 +15,7 @@ O AVI + EDI é um projeto **gratuito e experimental por 12 meses**, sem obrigato
 - **Conta opcional:** nome, e-mail, identificador de autenticação e dados de perfil fornecidos pelo provedor de login, como Google, ou cadastrados pelo usuário.
 - **Aprendizagem e colaboração:** progresso, respostas, organizações, turmas, projetos, tarefas e registros que o usuário decidir salvar.
 - **Missões de IA:** textos enviados para processamento, resultados gerados e registros técnicos necessários à operação e à segurança.
+- **Contador de acessos:** apenas um total agregado de acessos à página inicial, sem IP, cookie de rastreamento ou identificação do visitante; o navegador guarda só uma marca de sessão para não contar a mesma visita várias vezes.
 - **Dados técnicos:** endereço IP, navegador, dispositivo, data/hora e logs gerados pelos provedores de hospedagem, autenticação, banco de dados e IA.
 - **Doações:** a transferência Pix é processada pelo banco do doador e do titular. O site não coleta número de cartão nem senha bancária. Se o doador enviar e-mail ao projeto, serão tratados os dados dessa mensagem.
 

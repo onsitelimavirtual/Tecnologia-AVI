@@ -434,7 +434,7 @@ O que você gostaria de aprender hoje?</div></div>
 <div class="panel" style="margin-top:16px"><h2>Segurança e limites</h2><p class="muted">Áreas administrativas e dados de organizações são restritos. O EDI apoia planejamento e produção textual com revisão humana; não substitui validação profissional, jurídica, pedagógica ou técnica. Crianças e adolescentes devem usar o ambiente com supervisão de responsáveis ou instituição de ensino.</p></div>
 </section>
 </main>
-<footer class="footer"><div><strong>Ambiente Virtual Inteligente (AVI) + EDI · V12.1</strong><br/>Projeto gratuito e experimental por 12 meses, sem obrigatoriedade de continuidade. Uso não vinculado a doações.<br/><small>© 2026 Nailson Rodrigues de Lima · Contato: <a href="mailto:contato@limavirtual.com.br" style="color:inherit">contato@limavirtual.com.br</a></small></div><div>Propósito • Inovação Inclusiva • Excelência Pedagógica • Ética e Transparência</div><div><button class="btn small outline" onclick="go('legal')">Termos e privacidade</button> <button class="btn small outline" onclick="adminAccess()">Administração</button></div></footer>
+<footer class="footer"><div><strong>Ambiente Virtual Inteligente (AVI) + EDI · V12.1</strong><br/>Projeto gratuito e experimental por 12 meses, sem obrigatoriedade de continuidade. Uso não vinculado a doações.<br/><small>© 2026 Nailson Rodrigues de Lima · Contato: <a href="mailto:contato@limavirtual.com.br" style="color:inherit">contato@limavirtual.com.br</a><span id="aviAccessCounter" hidden></span></small></div><div>Propósito • Inovação Inclusiva • Excelência Pedagógica • Ética e Transparência</div><div><button class="btn small outline" onclick="go('legal')">Termos e privacidade</button> <button class="btn small outline" onclick="adminAccess()">Administração</button></div></footer>
 </div>
 <div id="modalHost"></div><div id="toastHost"></div>
 <script>
@@ -3858,4 +3858,30 @@ $('ediV12Download').addEventListener('click',()=>{const blob=new Blob([last||$('
 })();
 </script>
 
+<script id="avi-access-counter">
+(function(){
+  var done=false;
+  function show(total){
+    var el=document.getElementById('aviAccessCounter');
+    if(!el||typeof total!=='number'||!isFinite(total))return;
+    el.textContent=' · '+total.toLocaleString('pt-BR')+(total===1?' acesso':' acessos');
+    el.hidden=false;
+  }
+  async function run(){
+    if(done||!window.aviCloud?.enabled||!window.aviCloud.client)return;
+    done=true;
+    try{
+      var counted=false;
+      try{counted=sessionStorage.getItem('avi_access_counted')==='1'}catch(_){}
+      var fn=counted?'avi_get_page_views':'avi_increment_page_view';
+      var r=await window.aviCloud.client.rpc(fn,{p_page:'home'});
+      if(r.error)throw r.error;
+      if(!counted){try{sessionStorage.setItem('avi_access_counted','1')}catch(_){}}
+      show(Number(r.data));
+    }catch(_){/* contador oculto até o SQL ser executado */}
+  }
+  window.addEventListener('avi-cloud-ready',run);
+  if(window.aviCloud?.enabled)run();
+})();
+</script>
 </body>
