@@ -1,5 +1,5 @@
 'use strict';
-const CACHE='avi-edi-shell-v12.1.9';
+const CACHE='avi-edi-shell-v12.1.10';
 const CORE=[
  './','./index.html','./manifest.webmanifest','./sw.js',
  './avi-icon.svg','./avi-icon-512.png'
