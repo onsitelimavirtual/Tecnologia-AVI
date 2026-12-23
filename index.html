@@ -442,6 +442,8 @@ O que você gostaria de aprender hoje?</div></div>
 <div class="panel tablewrap"><table class="table"><thead><tr><th>Nome</th><th>Área</th><th>Disponibilidade</th><th>Status</th></tr></thead><tbody id="adminVolRows"><tr><td colspan="4">Carregando…</td></tr></tbody></table></div>
 <div class="section-head"><div><h2>Intenções de contribuição</h2><p>Não representam pagamentos confirmados.</p></div></div>
 <div class="panel tablewrap"><table class="table"><thead><tr><th>Doador</th><th>Valor pretendido</th><th>Forma</th><th>Status</th></tr></thead><tbody id="adminDonationRows"><tr><td colspan="4">Carregando…</td></tr></tbody></table></div>
+<div class="section-head"><div><h2 style="color:#b8860b">★ Mural de Apoiadores — moderação</h2><p>Confira o Pix recebido antes de aprovar. Aprovado aparece no mural público, sem valor.</p></div><button class="btn outline small" type="button" onclick="aviSupportersAdminLoad()">Atualizar lista</button></div>
+<div class="panel"><div id="aviSupportersAdminList"><p class="muted">Clique em “Atualizar lista” para ver os envios pendentes e aprovados.</p></div></div>
 <div class="section-head"><div><h2>Exportação administrativa</h2><p>Arquivo JSON dos registros exibidos no painel.</p></div><button class="btn outline small" onclick="exportAdminData()">Exportar JSON</button></div>
 </section>
 <section class="page hidden" id="page-legal">
@@ -3954,5 +3956,35 @@ document.getElementById('aviShareBtn')?.addEventListener('click',async()=>{
     }catch(_){status.textContent='Não foi possível enviar agora. Se o mural ainda estiver sendo ativado, tente mais tarde ou fale pelo e-mail contato@limavirtual.com.br.'}
   });
 })();
+</script>
+<script id="avi-supporters-admin">
+async function aviSupportersAdminLoad(){
+  var box=document.getElementById('aviSupportersAdminList');if(!box)return;
+  if(!window.aviCloud?.client){box.textContent='Nuvem indisponível.';return}
+  box.textContent='Carregando…';
+  try{
+    var r=await window.aviCloud.client.from('avi_supporters').select('id,display_name,message,status,created_at').order('created_at',{ascending:false}).limit(200);
+    if(r.error)throw r.error;
+    box.textContent='';
+    if(!r.data.length){box.textContent='Nenhum envio no mural ainda.';return}
+    r.data.forEach(function(x){
+      var d=document.createElement('div');d.style.cssText='display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:10px 0;border-bottom:1px solid #eee';
+      var t=document.createElement('span');t.style.flex='1 1 220px';
+      var n=document.createElement('strong');n.textContent=x.display_name;t.appendChild(n);
+      t.appendChild(document.createTextNode(' · '+x.status+(x.message?' · '+x.message:'')));
+      d.appendChild(t);
+      [['approved','Aprovar'],['rejected','Rejeitar']].forEach(function(pair){
+        if(x.status===pair[0])return;
+        var b=document.createElement('button');b.className='btn outline small';b.type='button';b.textContent=pair[1];
+        b.onclick=async function(){b.disabled=true;var u=await window.aviCloud.client.from('avi_supporters').update({status:pair[0]}).eq('id',x.id);if(u.error){alert('Falha: '+u.error.message);b.disabled=false;return}aviSupportersAdminLoad()};
+        d.appendChild(b);
+      });
+      var del=document.createElement('button');del.className='btn outline small';del.type='button';del.textContent='Excluir';
+      del.onclick=async function(){if(!confirm('Excluir este envio do mural?'))return;del.disabled=true;var u=await window.aviCloud.client.from('avi_supporters').delete().eq('id',x.id);if(u.error){alert('Falha: '+u.error.message);del.disabled=false;return}aviSupportersAdminLoad()};
+      d.appendChild(del);
+      box.appendChild(d);
+    });
+  }catch(e){box.textContent='Não foi possível carregar: '+(e.message||e)}
+}
 </script>
 </body>
