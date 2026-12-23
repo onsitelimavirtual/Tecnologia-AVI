@@ -1619,7 +1619,9 @@ window.AVI_SUPABASE_CONFIG = {
     return;
   }
   try {
-    const { createClient } = await import("https://esm.sh/@supabase/supabase-js@2.95.0");
+    let createClient;
+    try{({ createClient } = await import("https://esm.sh/@supabase/supabase-js@2.95.0"))}
+    catch(_){({ createClient } = await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.95.0/+esm"))}
     const client = createClient(cfg.url, cfg.publishableKey, {
       auth: { persistSession:true, autoRefreshToken:true, detectSessionInUrl:false, flowType:"pkce" }
     });
@@ -3890,20 +3892,20 @@ $('ediV12Download').addEventListener('click',()=>{const blob=new Blob([last||$('
     el.hidden=false;
   }
   async function run(){
-    if(done||!window.aviCloud?.enabled||!window.aviCloud.client)return;
+    if(done)return;
     done=true;
     try{
+      var cfg=window.AVI_SUPABASE_CONFIG||{};
       var counted=false;
       try{counted=sessionStorage.getItem('avi_access_counted')==='1'}catch(_){}
       var fn=counted?'avi_get_page_views':'avi_increment_page_view';
-      var r=await window.aviCloud.client.rpc(fn,{p_page:'home'});
-      if(r.error)throw r.error;
+      var r=await fetch(cfg.url+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:cfg.publishableKey,'Content-Type':'application/json'},body:JSON.stringify({p_page:'home'})});
+      if(!r.ok)throw new Error(r.status);
       if(!counted){try{sessionStorage.setItem('avi_access_counted','1')}catch(_){}}
-      show(Number(r.data));
+      show(Number(await r.json()));
     }catch(_){/* contador oculto até o SQL ser executado */}
   }
-  window.addEventListener('avi-cloud-ready',run);
-  if(window.aviCloud?.enabled)run();
+  run();
 })();
 </script>
 <script id="avi-share">
@@ -3929,16 +3931,18 @@ document.getElementById('aviShareBtn')?.addEventListener('click',async()=>{
       list.appendChild(d);
     });
   }
+  function rest(path,opts){
+    var cfg=window.AVI_SUPABASE_CONFIG||{};
+    return fetch(cfg.url+'/rest/v1/'+path,Object.assign({headers:{apikey:cfg.publishableKey,'Content-Type':'application/json'}},opts||{}));
+  }
   async function load(){
-    if(!window.aviCloud?.enabled||!window.aviCloud.client)return;
     try{
-      var r=await window.aviCloud.client.from('avi_supporters').select('display_name,message,created_at').eq('status','approved').order('created_at',{ascending:false}).limit(200);
-      if(r.error)throw r.error;
-      render(r.data);
+      var r=await rest('avi_supporters?select=display_name,message,created_at&status=eq.approved&order=created_at.desc&limit=200');
+      if(!r.ok)throw new Error(r.status);
+      render(await r.json());
     }catch(_){render([])}
   }
-  window.addEventListener('avi-cloud-ready',load);
-  if(window.aviCloud?.enabled)load();
+  load();
   form?.addEventListener('submit',async function(ev){
     ev.preventDefault();
     if(document.getElementById('aviSupporterTrap').value)return;
@@ -3946,11 +3950,10 @@ document.getElementById('aviShareBtn')?.addEventListener('click',async()=>{
     var message=document.getElementById('aviSupporterMessage').value.trim();
     if(name.length<2){status.textContent='Informe o nome para exibição.';return}
     if(/https?:|www\.|@/.test(name+' '+message)){status.textContent='Não inclua links ou e-mails no nome/mensagem.';return}
-    if(!window.aviCloud?.enabled||!window.aviCloud.client){status.textContent='Envio indisponível no momento. Tente novamente em instantes.';return}
     status.textContent='Enviando…';
     try{
-      var r=await window.aviCloud.client.from('avi_supporters').insert({display_name:name,message:message||null,status:'pending'});
-      if(r.error)throw r.error;
+      var r=await rest('avi_supporters',{method:'POST',headers:{apikey:(window.AVI_SUPABASE_CONFIG||{}).publishableKey,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({display_name:name,message:message||null,status:'pending'})});
+      if(!r.ok)throw new Error(r.status);
       form.reset();
       status.textContent='Recebido! Obrigado pelo apoio. Seu nome aparece no mural após a conferência da doação.';
     }catch(_){status.textContent='Não foi possível enviar agora. Se o mural ainda estiver sendo ativado, tente mais tarde ou fale pelo e-mail contato@limavirtual.com.br.'}
