@@ -609,7 +609,7 @@ function aviShowPage(p,remember=true){
  document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===p));
  const back=$('#aviBackBtn');if(back)back.disabled=aviPageHistory.length===0;
  const nav=$('#nav');if(nav){nav.classList.remove('mobile-open');$('#aviMenuBtn')?.setAttribute('aria-expanded','false')}
- if(current!==p)window.scrollTo({top:0,behavior:'smooth'});
+ if(current!==p)requestAnimationFrame(()=>target.scrollIntoView({behavior:'smooth',block:'start'}));
  if(p==='courses')renderCourses();if(p==='modules')renderModules();if(p==='npi')npiRenderHistory();if(p==='educator')edRender();if(p==='flashcards')fcRenderIntro();if(p==='mindmaps')mapRender();if(p==='admin')renderAdmin();if(p==='final')avi50Render();
 }
 function go(p){aviShowPage(p,true)}
@@ -3800,7 +3800,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 })();
 </script>
 <style id="edi-v12-style">
-#ediV12Launcher{position:fixed;right:18px;bottom:18px;z-index:99990;border:0;border-radius:16px;padding:13px 17px;background:linear-gradient(135deg,#174c72,#127b79);color:#fff;font:700 13px system-ui;box-shadow:0 12px 34px #07152655;cursor:pointer}
+body{padding-bottom:86px}#ediV12Launcher{position:fixed;right:18px;bottom:18px;z-index:99990;border:0;border-radius:16px;padding:13px 17px;background:linear-gradient(135deg,#174c72,#127b79);color:#fff;font:700 13px system-ui;box-shadow:0 12px 34px #07152655;cursor:pointer}
 #ediV12Layer{display:none;position:fixed;inset:0;z-index:99999;background:#071322d9;backdrop-filter:blur(7px);padding:clamp(8px,2vw,24px);overflow:auto;font-family:system-ui,Arial,sans-serif;color:#172334}
 #ediV12Layer.open{display:block}#ediV12App{max-width:1100px;margin:0 auto;background:#f5f7fb;border-radius:20px;overflow:hidden;box-shadow:0 24px 80px #0007}
 #ediV12Head{background:linear-gradient(120deg,#10243c,#15566a);color:white;padding:22px 25px;display:flex;justify-content:space-between;gap:14px;align-items:center}#ediV12Head h2{margin:0;font-size:23px}#ediV12Head p{margin:5px 0 0;color:#c8d9e7;font-size:13px}#ediV12Close{border:1px solid #ffffff55;background:#ffffff18;color:white;border-radius:10px;padding:8px 12px;cursor:pointer}
