@@ -162,9 +162,9 @@ document.addEventListener('DOMContentLoaded',()=>{
 <div class="notice" role="note" style="margin:16px 0"><b>Gratuito e experimental por 12 meses</b>, sem obrigatoriedade de continuidade. Uso livre, não vinculado a doações. Contato: <a href="mailto:contato@limavirtual.com.br">contato@limavirtual.com.br</a>.</div>
 <div class="section-head" id="comece-aqui"><div><h2>Comece por aqui</h2><p>Três caminhos simples, sem pagamento e sem doação obrigatória.</p></div></div>
 <div class="grid">
-<article class="card" role="button" tabindex="0" style="cursor:pointer" onclick="go(\'courses\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();go(\'courses\')}"><div class="iconbox">🎓</div><h3>Materiais de estudo</h3><p>Trilhas completas com leitura, exemplos e atividades liberadas.</p><button class="btn small" onclick="go('courses')">Acessar trilhas</button></article>
-<article class="card" role="button" tabindex="0" style="cursor:pointer" onclick="go(\'tutor\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();go(\'tutor\')}"><div class="iconbox">✧</div><h3>Tutor Inteligente</h3><p>Tire dúvidas e pratique com orientação passo a passo.</p><button class="btn small" onclick="go('tutor')">Conversar com tutor</button></article>
-<article class="card" role="button" tabindex="0" style="cursor:pointer" onclick="go(\'projects\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();go(\'projects\')}"><div class="iconbox">🤝</div><h3>Projetos</h3><p>Transforme uma ideia em plano com etapas e entregáveis.</p><button class="btn small" onclick="go('projects')">Abrir projetos</button></article>
+<article class="card" role="button" tabindex="0" style="cursor:pointer" onclick="go(\'courses\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();go(\'courses\')}"><div class="iconbox">🎓</div><h3>Materiais de estudo</h3><p>Trilhas completas com leitura, exemplos e atividades liberadas.</p><span class="btn small">Acessar trilhas →</span></article>
+<article class="card" role="button" tabindex="0" style="cursor:pointer" onclick="go(\'tutor\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();go(\'tutor\')}"><div class="iconbox">✧</div><h3>Tutor Inteligente</h3><p>Tire dúvidas e pratique com orientação passo a passo.</p><span class="btn small">Conversar com tutor →</span></article>
+<article class="card" role="button" tabindex="0" style="cursor:pointer" onclick="go(\'projects\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();go(\'projects\')}"><div class="iconbox">🤝</div><h3>Projetos</h3><p>Transforme uma ideia em plano com etapas e entregáveis.</p><span class="btn small">Abrir projetos →</span></article>
 </div>
 <div class="panel" style="margin-top:16px"><p style="margin:0"><b>Missão:</b> democratizar o acesso ao conhecimento com tecnologia inclusiva, aprendizagem ativa e pensamento crítico.</p></div>
 </section>
@@ -613,6 +613,8 @@ function aviShowPage(p,remember=true){
  if(p==='courses')renderCourses();if(p==='modules')renderModules();if(p==='npi')npiRenderHistory();if(p==='educator')edRender();if(p==='flashcards')fcRenderIntro();if(p==='mindmaps')mapRender();if(p==='admin')renderAdmin();if(p==='final')avi50Render();
 }
 function go(p){aviShowPage(p,true)}
+document.addEventListener('click',e=>{const card=e.target.closest('[data-go-page]');if(card)go(card.dataset.goPage)});
+document.addEventListener('keydown',e=>{const card=e.target.closest?.('[data-go-page]');if(card&&(e.key==='Enter'||e.key===' ')){e.preventDefault();go(card.dataset.goPage)}});
 function aviGoBack(){const previous=aviPageHistory.pop();if(previous)aviShowPage(previous,false);else aviShowPage('home',false);const back=$('#aviBackBtn');if(back)back.disabled=aviPageHistory.length===0}
 $('#aviHomeBtn')?.addEventListener('click',()=>aviShowPage('home',true));
 $('#aviBackBtn')?.addEventListener('click',aviGoBack);
