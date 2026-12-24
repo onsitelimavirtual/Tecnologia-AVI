@@ -3933,7 +3933,8 @@ document.getElementById('aviShareBtn')?.addEventListener('click',async()=>{
   }
   function rest(path,opts){
     var cfg=window.AVI_SUPABASE_CONFIG||{};
-    return fetch(cfg.url+'/rest/v1/'+path,Object.assign({headers:{apikey:cfg.publishableKey,'Content-Type':'application/json'}},opts||{}));
+    var ctrl=new AbortController();setTimeout(function(){ctrl.abort()},20000);
+    return fetch(cfg.url+'/rest/v1/'+path,Object.assign({signal:ctrl.signal,headers:{apikey:cfg.publishableKey,Authorization:'Bearer '+cfg.publishableKey,'Content-Type':'application/json'}},opts||{}));
   }
   async function load(){
     try{
@@ -3952,7 +3953,7 @@ document.getElementById('aviShareBtn')?.addEventListener('click',async()=>{
     if(/https?:|www\.|@/.test(name+' '+message)){status.textContent='Não inclua links ou e-mails no nome/mensagem.';return}
     status.textContent='Enviando…';
     try{
-      var r=await rest('avi_supporters',{method:'POST',headers:{apikey:(window.AVI_SUPABASE_CONFIG||{}).publishableKey,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({display_name:name,message:message||null,status:'pending'})});
+      var r=await rest('avi_supporters',{method:'POST',headers:{apikey:(window.AVI_SUPABASE_CONFIG||{}).publishableKey,Authorization:'Bearer '+(window.AVI_SUPABASE_CONFIG||{}).publishableKey,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({display_name:name,message:message||null,status:'pending'})});
       if(!r.ok)throw new Error(r.status);
       form.reset();
       status.textContent='Recebido! Obrigado pelo apoio. Seu nome aparece no mural após a conferência da doação.';
