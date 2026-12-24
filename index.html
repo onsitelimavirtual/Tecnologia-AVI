@@ -693,7 +693,7 @@ function aviLoadStudioSdk(){
  if(!aviStudioSdkPromise){
   aviStudioSdkPromise=new Promise((resolve,reject)=>{
    const s=document.createElement('script');
-   s.src='https://onsitelimavirtual.github.io/video-studio/sdk/studio-videoaula.js';
+   s.src='https://video-studio.limavirtual.com.br/sdk/studio-videoaula.js';
    s.onload=()=>window.StudioVideoAula?resolve(window.StudioVideoAula):reject(new Error('SDK indisponível'));
    s.onerror=()=>{aviStudioSdkPromise=null;reject(new Error('Falha ao carregar o Professor Virtual'))};
    document.head.appendChild(s);
@@ -719,7 +719,7 @@ async function aviOpenProfessor(title,lessons){
  }).join('\n\n').slice(0,19500);
  try{
   const sdk=await aviLoadStudioSdk();
-  sdk.configure({appUrl:'https://onsitelimavirtual.github.io/video-studio/app/index.html'});
+  sdk.configure({appUrl:'https://video-studio.limavirtual.com.br/app/index.html'});
   sdk.open({title:title||'Aula',text,autoplay:false,
    teacher:{name:'Professora Marina',mode:'didatico',symbol:'👩‍🏫',rate:0.95}});
  }catch(e){
