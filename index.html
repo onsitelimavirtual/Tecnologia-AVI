@@ -1632,7 +1632,12 @@ window.AVI_SUPABASE_CONFIG = {
       const { error: oauthError } = await client.auth.exchangeCodeForSession(oauthCode);
       if (oauthError) {
         console.error("[AVI auth] Falha ao trocar código OAuth:", oauthError.message);
-        throw new Error("O Google retornou, mas o Supabase não conseguiu concluir a sessão: " + oauthError.message);
+        // Verificador PKCE antigo (tentativas anteriores/abas) quebra o retorno:
+        // limpa só as chaves de autenticação e pede nova tentativa limpa.
+        try{Object.keys(localStorage).filter(k=>k.startsWith('sb-')).forEach(k=>localStorage.removeItem(k))}catch(_){}
+        const cleanUrl2=new URL(window.location.href);cleanUrl2.searchParams.delete("code");cleanUrl2.searchParams.delete("state");
+        window.history.replaceState({},document.title,cleanUrl2.pathname+cleanUrl2.search+cleanUrl2.hash);
+        setTimeout(()=>{try{toast('Sessão anterior limpa. Toque em Entrar e continue com o Google novamente.')}catch(_){}},600);
       }
       const cleanUrl = new URL(window.location.href);
       cleanUrl.searchParams.delete("code");
