@@ -721,7 +721,7 @@ async function aviOpenProfessor(title,lessons){
   const sdk=await aviLoadStudioSdk();
   sdk.configure({appUrl:'https://onsitelimavirtual.github.io/video-studio/app/index.html'});
   sdk.open({title:title||'Aula',text,autoplay:false,
-   teacher:{name:'Professora Marina',mode:'didatico',symbol:'👩‍🏫',rate:1}});
+   teacher:{name:'Professora Marina',mode:'didatico',symbol:'👩‍🏫',rate:0.95}});
  }catch(e){
   console.warn(e);
   if(typeof toast==='function')toast('Professor Virtual indisponível agora. Tente de novo em instantes.');
